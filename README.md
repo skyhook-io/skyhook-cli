@@ -2,61 +2,64 @@
 
 Command-line tool for managing Kubernetes services with Skyhook.
 
+This repository hosts public releases and install scripts. The CLI source lives in the [backend repository](https://github.com/KoalaOps/koala-backend).
+
 ## Installation
 
-### macOS (Homebrew)
+### Homebrew (macOS + Linux)
 
 ```bash
-brew tap skyhook-io/skyhook-cli
-brew install skyhook
+brew install skyhook-io/tap/skyhook
 ```
 
-### Linux/macOS (Direct Download)
+### Scoop (Windows)
 
-Download the latest release from the [releases page](https://github.com/skyhook-io/skyhook-cli/releases).
+```powershell
+scoop bucket add skyhook https://github.com/skyhook-io/scoop-bucket
+scoop install skyhook
+```
+
+### Shell installer (macOS + Linux)
 
 ```bash
-# macOS Universal (ARM64 + Intel)
-curl -L https://github.com/skyhook-io/skyhook-cli/releases/latest/download/skyhook_cli_Darwin_all -o skyhook
-chmod +x skyhook
-sudo mv skyhook /usr/local/bin/
-
-# Linux x86_64
-curl -L https://github.com/skyhook-io/skyhook-cli/releases/latest/download/skyhook_cli_Linux_x86_64 -o skyhook
-chmod +x skyhook
-sudo mv skyhook /usr/local/bin/
-
-# Linux ARM64
-curl -L https://github.com/skyhook-io/skyhook-cli/releases/latest/download/skyhook_cli_Linux_arm64 -o skyhook
-chmod +x skyhook
-sudo mv skyhook /usr/local/bin/
+curl -fsSL https://get.skyhook.io/install.sh | sh
 ```
 
-### Windows
+Installs to `~/.local/bin` (or `/usr/local/bin` when run as root). Set `SKYHOOK_INSTALL_DIR` to override, or `SKYHOOK_VERSION` to pin a specific version.
 
-Download the Windows binary from the [releases page](https://github.com/skyhook-io/skyhook-cli/releases).
+### PowerShell installer (Windows)
+
+```powershell
+irm https://get.skyhook.io/install.ps1 | iex
+```
+
+Installs to `%LOCALAPPDATA%\skyhook` and adds it to your user PATH. Set `$env:SKYHOOK_INSTALL_DIR` to override, or `$env:SKYHOOK_VERSION` to pin a specific version.
+
+### Manual Download
+
+Grab the matching tarball/zip for your platform from the [releases page](https://github.com/skyhook-io/skyhook-cli/releases/latest) and extract `skyhook` (or `skyhook.exe`) onto your PATH.
+
+## Upgrading
+
+```bash
+skyhook upgrade
+```
+
+Homebrew / Scoop users should upgrade through their package manager instead:
+
+```bash
+brew upgrade skyhook-io/tap/skyhook
+# or
+scoop update skyhook
+```
 
 ## Usage
 
 ```bash
-# View available commands
 skyhook --help
-
-# Create a new service
-skyhook create
-
-# Update API from OpenAPI spec
-skyhook update api
-
-# Update CI/CD workflows
-skyhook update cicd
-
-# List clusters
-skyhook cluster list
-
-# Register a new cluster
-skyhook cluster register <cluster-name> --location <region> --project <project-id>
 ```
+
+See the [CLI reference docs](https://docs.skyhook.io/cli-reference/skyhook) for the full command list.
 
 ## Configuration
 
@@ -64,13 +67,13 @@ The CLI stores configuration in `~/.skyhook/conf.yaml`.
 
 Set default organization:
 ```bash
-skyhook config set org <org-id>
+skyhook config set org <org-name>
 ```
 
 ## Development
 
-This repository contains releases only. The CLI is built from the main [backend repository](https://github.com/koalaops/koala-backend).
+This repository contains release artifacts and install scripts only. The CLI is built from the [koala-backend repository](https://github.com/KoalaOps/koala-backend).
 
 ## License
 
-Copyright © 2025 Skyhook
+Copyright © 2026 Skyhook
