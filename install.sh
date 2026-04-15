@@ -70,7 +70,7 @@ detect_arch() {
     esac
 }
 
-# Get latest version from GitHub
+# Get latest version from GitHub (strips any leading "v")
 get_latest_version() {
     if command -v curl >/dev/null 2>&1; then
         curl -fsSL "https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/latest" | grep '"tag_name"' | sed -E 's/.*"v?([^"]+)".*/\1/'
@@ -114,7 +114,6 @@ get_install_dir() {
 
 # Detect user's shell and its config file
 detect_shell_config() {
-    # Check what shell is set as default
     user_shell="$(basename "$SHELL")"
 
     case "$user_shell" in
@@ -145,7 +144,6 @@ detect_shell_config() {
             echo "$HOME/.config/fish/config.fish"
             ;;
         *)
-            # Fallback to .profile for POSIX compatibility
             echo "$HOME/.profile"
             ;;
     esac
@@ -157,16 +155,13 @@ add_to_path() {
     config_file="$(detect_shell_config)"
     shell_name="$(basename "$SHELL")"
 
-    # Create config file if it doesn't exist
     mkdir -p "$(dirname "$config_file")"
     touch "$config_file"
 
-    # Check if already configured
     if grep -q "$dir" "$config_file" 2>/dev/null; then
         return 0
     fi
 
-    # Add appropriate export line
     case "$shell_name" in
         fish)
             echo "" >> "$config_file"
@@ -202,9 +197,9 @@ main() {
     ARCH="$(detect_arch)"
     info "Detected platform: $OS $ARCH"
 
-    # Get version
+    # Get version (strip leading v if user passed it)
     if [ -n "$SKYHOOK_VERSION" ]; then
-        VERSION="$SKYHOOK_VERSION"
+        VERSION="${SKYHOOK_VERSION#v}"
     else
         info "Fetching latest version..."
         VERSION="$(get_latest_version)"
@@ -217,25 +212,24 @@ main() {
 
     info "Installing skyhook v${VERSION}"
 
-    # Determine install location
     INSTALL_DIR="$(get_install_dir)"
 
-    # Build download URL
-    # Format: skyhook_darwin_all.tar.gz, skyhook_linux_amd64.tar.gz, skyhook_windows_amd64.zip
+    # Archive naming — matches goreleaser-skyhook-cli.yml:
+    #   name_template: "skyhook_v{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    # e.g. skyhook_v2.5.0_darwin_arm64.tar.gz, skyhook_v2.5.0_windows_amd64.zip
 
-    # Map architecture names
     case "$ARCH" in
         x86_64) ARCH_NAME="amd64" ;;
         arm64)  ARCH_NAME="arm64" ;;
+        i386)   ARCH_NAME="386" ;;
         *)      ARCH_NAME="$ARCH" ;;
     esac
 
-    # Map OS names (lowercase for goreleaser)
     case "$OS" in
-        Darwin) OS_NAME="darwin"; ARCH_NAME="all" ;;  # Universal binary
-        Linux)  OS_NAME="linux" ;;
+        Linux)   OS_NAME="linux" ;;
+        Darwin)  OS_NAME="darwin" ;;
         Windows) OS_NAME="windows" ;;
-        *)      OS_NAME="$(echo "$OS" | tr '[:upper:]' '[:lower:]')" ;;
+        *)       OS_NAME="$(echo "$OS" | tr '[:upper:]' '[:lower:]')" ;;
     esac
 
     if [ "$OS" = "Windows" ]; then
@@ -243,14 +237,13 @@ main() {
     else
         ARCHIVE_EXT="tar.gz"
     fi
-    ARCHIVE_NAME="skyhook_${OS_NAME}_${ARCH_NAME}.${ARCHIVE_EXT}"
+
+    ARCHIVE_NAME="skyhook_v${VERSION}_${OS_NAME}_${ARCH_NAME}.${ARCHIVE_EXT}"
     DOWNLOAD_URL="https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/${VERSION}/${ARCHIVE_NAME}"
 
-    # Create temp directory
     TMP_DIR="$(mktemp -d)"
     trap 'rm -rf "$TMP_DIR"' EXIT
 
-    # Download
     info "Downloading from GitHub releases..."
     ARCHIVE_PATH="$TMP_DIR/$ARCHIVE_NAME"
     if ! download "$DOWNLOAD_URL" "$ARCHIVE_PATH"; then
@@ -260,7 +253,6 @@ main() {
     fi
     success "Downloaded $ARCHIVE_NAME"
 
-    # Extract
     info "Extracting..."
     cd "$TMP_DIR"
     if [ "$ARCHIVE_EXT" = "zip" ]; then
@@ -269,17 +261,14 @@ main() {
         tar -xzf "$ARCHIVE_NAME"
     fi
 
-    # Find binary (might be in root or subdirectory)
     BINARY_PATH="$(find "$TMP_DIR" -name "$BINARY_NAME" -type f | head -1)"
     if [ -z "$BINARY_PATH" ]; then
         error "Binary not found in archive"
         exit 1
     fi
 
-    # Create install directory if needed
     mkdir -p "$INSTALL_DIR"
 
-    # Install binary
     info "Installing to $INSTALL_DIR..."
     mv "$BINARY_PATH" "$INSTALL_DIR/$BINARY_NAME"
     chmod +x "$INSTALL_DIR/$BINARY_NAME"
@@ -304,7 +293,6 @@ main() {
         fi
     fi
 
-    # Done!
     echo ""
     printf "${GREEN}${BOLD}Skyhook CLI installed successfully!${NC}\n"
     echo ""
